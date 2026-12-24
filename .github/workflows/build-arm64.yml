@@ -28,13 +28,19 @@ jobs:
           check-latest: false
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
+      # ubuntu-latest runner 已预装 Android SDK（ANDROID_SDK_ROOT 已设置），
+      # 这里只用自带的 sdkmanager 补装本项目需要的包。
+      - name: Install Android SDK packages
+        shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "${SDK_ROOT}/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
+          echo "sdkmanager: ${SDKMANAGER}"
+          set +o pipefail
+          yes | "${SDKMANAGER}" --licenses > /dev/null
+          set -o pipefail
+          "${SDKMANAGER}" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       # Gradle / AGP / Kotlin / compileSdk 全部由仓库自身决定：
       # wrapper = Gradle 9.5.1，libs.versions.toml = AGP 9.2.1 + Kotlin 2.2.10，compileSdk 37
